@@ -17,7 +17,7 @@ The primary experience is an interactive **Railway Digital Twin** rather than a 
 4. **Investigate:** inspect the evidence, detection rationale, event timeline, and asset context.
 5. **Learn and evaluate:** compare rule-based and ML detection, then measure performance on labelled datasets.
 
-## Core capabilities and planned modules
+## Current interactive simulator\n\nThe web app includes fictional railway topology, selectable synthetic scenario profiles, reproducible seeds, step-by-step playback, run-all and reset controls, per-asset risk/status updates, and an event timeline. State is held in the Streamlit session and is reset when the session is reset.\n\n## Core capabilities and planned modules
 
 | Module | Responsibility |
 |---|---|
