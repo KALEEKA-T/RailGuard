@@ -1,93 +1,135 @@
-# RailGuard Implementation Roadmap
+# RailGuard Implementation and Placement Roadmap
 
-## Product objective
+## Outcome
 
-Deliver a web-based digital twin that makes a fictional railway network explorable, supports repeatable cyber-traffic scenarios, shows detection impact on simulated assets, and provides evidence-backed investigation. The digital twin is the main user experience; charts and metrics support it rather than define it.
+Build and demonstrate one end-to-end defensive engineering product: a fictional railway digital twin that simulates telemetry, detects suspicious patterns, manages incidents, and is securely deployed through an automated DevSecOps workflow.
 
-## Milestones
+The target role family is **Cybersecurity + Cloud + DevOps**. Prioritize working evidence over feature count.
 
-### M0 — Repository and engineering baseline
-- [x] Create public GitHub repository.
-- [x] Add initial synthetic traffic generator and rule detector.
-- [x] Add initial unit tests.
-- [x] Document target architecture and staged delivery.
-- [ ] Add CI workflow, formatting, type checks, and coverage.
-- [ ] Establish versioned configuration and schema validation.
+## Phase 0 — Baseline and engineering hygiene
 
-**Exit criteria:** clean install, repeatable tests, documented commands.
+**Deliverables**
+- [ ] Confirm clean clone and repeatable local setup.
+- [ ] Organize domain logic into a framework-independent `railguard/` package.
+- [ ] Add typed schemas and input validation.
+- [ ] Add Ruff lint/format configuration and pytest baseline.
+- [ ] Add GitHub Actions CI for install + lint + tests.
+- [ ] Add contribution, environment and secret-handling instructions.
 
-### M1 — Digital twin foundation
-- [ ] Define typed asset and communication-link models.
-- [ ] Create fictional railway topology configuration.
-- [ ] Render interactive topology in the web app.
-- [ ] Select an asset to inspect metadata, criticality, links, and state.
-- [ ] Add healthy/degraded/alert state legend.
-- [ ] Add reset-to-baseline control.
+**Acceptance evidence:** clean CI run from a fresh clone; no secrets in repository.
 
-**Exit criteria:** user can explore the fictional network and understand its assets and links without reading raw logs.
+## Phase 1 — Digital twin and scenario engine
 
-### M2 — Scenario simulation and playback
-- [ ] Add scenario profiles: normal, DoS-like, Probe-like, R2L-like, U2R-like.
-- [ ] Add deterministic seed and scenario run ID.
-- [ ] Associate simulated flows with topology links and target assets.
-- [ ] Add play, pause, step, and reset controls (or a simple event-by-event replay first).
-- [ ] Display event timeline and affected asset overlay.
-- [ ] Test deterministic output and topology association.
+**Deliverables**
+- [ ] Typed fictional railway assets and communication links.
+- [ ] Interactive topology with selected-asset details.
+- [ ] Deterministic normal, DoS-like, Probe-like, R2L-like and U2R-like scenarios.
+- [ ] Event-by-event playback and reset.
+- [ ] Propagate simulated impact across connected links using a documented graph rule.
+- [ ] Record scenario ID, seed, event timestamps and asset transitions.
 
-**Exit criteria:** a user can launch a scenario and observe reproducible simulated events affect the twin.
+**Acceptance evidence:** recorded demo showing baseline → scenario → affected assets/links → reset. All records visibly labelled synthetic.
 
-### M3 — Detection and risk engine
-- [ ] Formalize a detector interface and structured detection schema.
-- [ ] Expand explainable rules and test boundary conditions.
-- [ ] Add event correlation and deduplication.
-- [ ] Define documented risk formula and component breakdown.
-- [ ] Show why an asset's simulated risk changed.
-- [ ] Add detector unit and integration tests.
+## Phase 2 — Cybersecurity detection and incident workflow
 
-**Exit criteria:** each alert links to evidence, detector rationale, and asset context.
+**Deliverables**
+- [ ] Common detector interface and normalized event schema.
+- [ ] Explainable rule detections with evidence.
+- [ ] Asset criticality-aware, bounded risk score with component breakdown.
+- [ ] Correlation/deduplication and incident lifecycle.
+- [ ] SQLite persistence, migrations and audit log.
+- [ ] Incident investigation view and exportable incident report.
+- [ ] Reversible simulated response playbooks only.
 
-### M4 — Incident investigation and simulated response
-- [ ] Add SQLite schema and migrations.
-- [ ] Persist runs, events, detections, incidents, and response audit records.
-- [ ] Add incident lifecycle: new, investigating, contained (simulated), resolved.
-- [ ] Add incident detail page with timeline and evidence.
-- [ ] Add previewable simulated playbooks (isolate asset, simulated block, escalate).
-- [ ] Ensure every response is reversible and has no real system side effects.
+**Acceptance evidence:** a scenario produces a traceable alert → incident → simulated response → audit history.
 
-**Exit criteria:** user can investigate an alert, run a safe simulated playbook, and review the audit trail.
+## Phase 3 — ML research and measurement
 
-### M5 — ML and dataset evaluation
-- [ ] Add NSL-KDD-compatible preprocessing adapter.
-- [ ] Validate feature schema and categorical encoding.
-- [ ] Train a baseline Random Forest using training data only.
-- [ ] Evaluate only on held-out test data.
-- [ ] Report confusion matrix, per-class precision/recall/F1, macro F1, detection rate, false-positive rate, and runtime.
-- [ ] Compare rule-only, ML-only, and hybrid approaches.
-- [ ] Keep generic NSL-KDD benchmark results separate from synthetic railway scenario results.
-- [ ] Record model version and experiment configuration.
+**Deliverables**
+- [ ] Authorized offline dataset loader with strict schema and limits.
+- [ ] NSL-KDD preprocessing pipeline with leakage-safe train/test separation.
+- [ ] Random Forest baseline and saved model metadata.
+- [ ] Rule-only vs ML-only vs hybrid comparison.
+- [ ] Confusion matrix, per-class precision/recall/F1, macro-F1, detection rate, false-positive rate and inference time.
+- [ ] Separate benchmark report from synthetic railway scenario report.
 
-**Exit criteria:** repeatable experiment reports with no test-set leakage and clearly stated dataset limitations.
+**Acceptance evidence:** reproducible experiment command and report; no railway-specific accuracy claim from NSL-KDD.
 
-### M6 — Product hardening and release
-- [ ] Add CSV import limits and robust validation.
-- [ ] Add app-level error handling and empty states.
-- [ ] Add accessibility checks and responsive layout.
-- [ ] Add CI test workflow and dependency review.
-- [ ] Add screenshots/GIF of the digital twin using synthetic data.
-- [ ] Deploy a demo with explicit data persistence limitations.
-- [ ] Write demo walkthrough and threat-model limitations.
+## Phase 4 — Containerization and CI/CD
 
-**Exit criteria:** a reviewer can install or open the demo, run a scenario, inspect an incident, and reproduce the documented evaluation.
+**Deliverables**
+- [ ] Dockerfile using a supported Python image and non-root runtime user.
+- [ ] Docker health check and graceful restart behaviour.
+- [ ] GitHub Actions: tests, lint, build container on push/PR.
+- [ ] Add dependency review/update workflow.
+- [ ] Document image tagging and release process.
+- [ ] Optional: publish image to GitHub Container Registry only after CI is green.
 
-## Suggested delivery order
+**Acceptance evidence:** image builds reproducibly; local Docker run passes health check; CI logs linked in README.
 
-Prioritize M1 → M2 → M3 → M4 → M5 → M6. Do not spend time on a polished metrics dashboard before the topology, scenario playback, and investigation workflow are useful.
+## Phase 5 — Cloud and operational security
+
+**Target:** OCI Ubuntu VM on Always Free resources only if currently eligible and available. Verify pricing/eligibility in the account before creating resources; free capacity is not guaranteed.
+
+**Deliverables**
+- [ ] Provision VM with SSH key and least-open network rules.
+- [ ] Restrict SSH ingress to administrator IP where practical.
+- [ ] Install Docker and configure non-root operational access.
+- [ ] Deploy versioned image with persistent data volume.
+- [ ] Configure Nginx reverse proxy and HTTPS.
+- [ ] Keep app port 8501 private; expose only 80/443 and required SSH.
+- [ ] Configure restart policy, health checks and log rotation.
+- [ ] Add backup schedule and perform a restore test.
+- [ ] Add resource, certificate and service monitoring.
+- [ ] Document rollback and recovery procedures.
+- [ ] Verify cost labels and configure cost alerts; never assume a resource is free without checking.
+
+**Acceptance evidence:** public HTTPS demo; sanitized architecture/security-group screenshots; service survives VM/container restart; restore test recorded.
+
+## Phase 6 — Portfolio and interview readiness
+
+**Deliverables**
+- [ ] README with architecture, features, setup, screenshots and demo URL.
+- [ ] 2–3 minute demo video: topology, attack-like simulation, detection, investigation, simulated containment, reset.
+- [ ] Threat model and security controls.
+- [ ] CI badge and test evidence.
+- [ ] Deployment runbook and incident-response runbook.
+- [ ] ML experiment report with limitations.
+- [ ] Resume bullets using measured, verifiable outcomes.
+- [ ] Interview notes explaining design trade-offs and failure scenarios.
+
+**Acceptance evidence:** a reviewer can clone or open the demo, reproduce a scenario, inspect an incident, and understand how it is deployed and secured.
+
+## Suggested 6-week schedule
+
+| Week | Main focus | Demonstrable result |
+|---|---|---|
+| 1 | Domain models, twin, simulator, tests | Repeatable digital twin demo |
+| 2 | Detection, risk, incident workflow | Traceable alert-to-incident flow |
+| 3 | ML pipeline and evaluation | Reproducible model comparison |
+| 4 | Docker, CI, quality gates | Green CI and working container |
+| 5 | OCI VM, TLS, hardening, persistence | Secure public deployment |
+| 6 | Monitoring, recovery, docs, demo | Placement-ready portfolio package |
+
+Adjust the pace to available study hours; do not skip tests or security controls to meet the calendar.
 
 ## Definition of done
 
-A milestone is complete only when:
-1. Its acceptance criteria are demonstrated in the app.
-2. Automated tests cover core domain behavior.
-3. Documentation and screenshots match the implementation.
-4. No live railway connectivity or real response side effects have been introduced.
-5. Claims about ML performance are backed by a reproducible held-out evaluation.
+A feature is done only when:
+1. It works from a clean checkout.
+2. Core behaviour has automated tests.
+3. Errors and empty states are handled.
+4. Documentation matches actual behaviour.
+5. No secrets are committed.
+6. It introduces no live railway connectivity or real response side effects.
+7. Claims are supported by test, deployment or experiment evidence.
+
+## Interview topics this project should prepare you to explain
+
+- TCP/IP, DNS, HTTP/HTTPS, ports, reverse proxies and firewalls.
+- Linux users, permissions, processes, systemd, logs and SSH hardening.
+- Detection engineering, false positives/negatives, precision/recall and dataset leakage.
+- Asset criticality, threat modelling, incident lifecycle and auditability.
+- Docker images/containers/volumes, CI pipelines, health checks and rollback.
+- Cloud networking, least privilege, persistence, backups, monitoring and cost controls.
+- Why a modular monolith was chosen over microservices for this project.
