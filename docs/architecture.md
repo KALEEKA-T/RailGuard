@@ -1,166 +1,165 @@
-# RailGuard System Architecture
+# RailGuard Architecture — Cybersecurity + Cloud + DevOps
 
-## 1. Purpose and scope
+## 1. Mission and placement objective
 
-RailGuard is a web-based digital twin for a fictional railway network, coupled to a defensive intrusion-detection research pipeline. It is intended for education, demonstration, and reproducible experiments.
+RailGuard is a defensive, web-based digital twin for a fictional railway network. It combines:
+- **Cybersecurity:** synthetic telemetry, explainable detection, risk scoring, incident investigation, audit trails, and safe response simulation.
+- **Cloud engineering:** Linux compute, network segmentation, least-privilege access, HTTPS, persistent storage, backups, and monitoring.
+- **DevOps:** Git-based workflow, automated tests, container builds, CI, repeatable deployment, health checks, and operational runbooks.
 
-The twin models assets and communication relationships. It does **not** model real interlocking logic, train movement authority, signalling safety constraints, or physical control. No connection to live railway OT is in scope.
+The portfolio objective is to demonstrate a complete engineering lifecycle—not merely a dashboard or a deployed Python script.
 
-## 2. Architectural principles
+**Safety boundary:** RailGuard uses fictional assets and synthetic events, plus authorized offline datasets. It must never connect to, scan, command, or modify real railway signalling, train-control, safety, or operational technology (OT) systems. Response playbooks affect simulated state only.
 
-1. **Simulation first:** all interactive scenarios use synthetic records and in-memory or local persisted state.
-2. **Read-only external data:** offline datasets can be imported for analysis; no packet capture or active network probing is required.
-3. **Explainability:** every rule alert includes the rule name and supporting fields. ML predictions include model/version metadata and confidence where available.
-4. **Separation of concerns:** topology, simulation, detection, risk, incidents, and UI are separate modules.
-5. **Reproducibility:** scenarios have seeds and configuration snapshots; experiments record dataset split and model parameters.
-6. **Fail safe:** simulated response actions never execute operating-system commands, firewall changes, or network controls.
+## 2. Architecture decisions
 
-## 3. High-level component view
+| Decision | Choice | Why |
+|---|---|---|
+| Application shape | Modular monolith | Easier to build, test, secure, and deploy as a student project; avoids premature microservices |
+| Web UI | Streamlit + Plotly | Python-native interactive digital twin |
+| Domain logic | Framework-independent Python package | Keeps simulation/detection testable outside the UI |
+| Persistence | SQLite locally; durable managed/block storage for cloud deployment | Simple prototype with an explicit persistence plan |
+| Detection | Explainable rules + scikit-learn model adapter | Demonstrates hybrid detection and measurable evaluation |
+| Deployment | Docker image on an Ubuntu VM (OCI Always Free if eligible/available) | Shows Linux, cloud networking, containers, reverse proxy and operations |
+| Edge / TLS | Nginx + HTTPS certificate | Keeps application port private behind a reverse proxy |
+| Automation | GitHub Actions | Repeatable CI on every push and pull request |
+
+## 3. Logical architecture
 
 ```mermaid
 flowchart TB
-  U[Web User] --> UI[Streamlit Digital Twin UI]
-  UI --> SIM[Scenario Simulator]
-  UI --> ING[Ingestion and Validation]
-  SIM --> ING
-  DS[Authorized Offline CSV Dataset] --> ING
-  ING --> N[Normalized Telemetry Records]
-  N --> RULE[Rule Detection Engine]
-  N --> ML[ML Inference Adapter]
-  RULE --> CORR[Correlation and Risk Engine]
+  U[Analyst / Reviewer] --> HTTPS[HTTPS :443]
+  HTTPS --> N[Nginx reverse proxy]
+  N --> APP[RailGuard Streamlit application]
+  APP --> DOMAIN[Framework-independent domain services]
+  SIM[Synthetic scenario simulator] --> ING[Validation and normalization]
+  CSV[Authorized offline CSV] --> ING
+  ING --> DET[Detection interface]
+  DET --> RULE[Rule engine]
+  DET --> ML[ML inference adapter]
+  RULE --> CORR[Correlation and asset-aware risk]
   ML --> CORR
-  CORR --> INC[Incident Service]
-  INC --> DB[(SQLite Repository)]
-  INC --> TWIN[Digital Twin State]
-  TWIN --> UI
-  UI --> RESP[Simulated Response Playbooks]
-  RESP --> INC
+  CORR --> CASE[Incident and audit service]
+  CASE --> DB[(SQLite / persistent volume)]
+  CASE --> TWIN[Digital twin state]
+  TWIN --> APP
+  APP --> PLAY[Simulated response playbooks]
+  PLAY --> CASE
+  GIT[GitHub repository] --> CI[GitHub Actions CI]
+  CI --> IMAGE[Container build]
+  IMAGE --> VM[Ubuntu cloud VM]
 ```
 
-## 4. Logical modules
+## 4. Application layers
 
-### 4.1 Web presentation
-- Interactive fictional railway topology with assets and communication links.
-- Scenario controls: scenario type, event volume, random seed, and playback/reset.
-- Asset detail panel: asset type, criticality, current simulated state, and linked incidents.
-- Investigation view: alert evidence, rule rationale, timestamps, and event history.
-- Evaluation view: model metrics and confusion matrix, clearly labelled by dataset.
+### A. Presentation layer
+- Railway topology, asset inventory, scenario controls, playback and event timeline.
+- Incident queue and investigation detail.
+- Detection comparison and evaluation reports.
+- Clear labels for **synthetic**, **imported**, **ground truth**, and **model prediction** data.
 
-### 4.2 Digital twin domain model
-Each asset has:
-- Stable ID and display name
-- Type (station, depot, gateway, service, operations hub)
-- Criticality (low, medium, high, critical)
-- Fictional zone/location
-- Status (healthy, degraded, isolated — simulated only)
-- Connected asset IDs
+### B. Domain layer (no Streamlit imports)
+Suggested modules:
+- `railguard/models.py`: typed asset, link, event, detection, incident and response models.
+- `railguard/twin.py`: topology and simulated state transitions.
+- `railguard/simulator.py`: deterministic scenario generation.
+- `railguard/ingestion.py`: CSV schema validation and normalization.
+- `railguard/detectors/base.py`: common detector interface.
+- `railguard/detectors/rules.py`: explainable heuristic rules.
+- `railguard/detectors/ml.py`: model loading and inference.
+- `railguard/risk.py`: documented, bounded risk calculation.
+- `railguard/incidents.py`: incident lifecycle and audit events.
+- `railguard/storage.py`: repository abstraction and SQLite implementation.
+- `railguard/response.py`: reversible simulated playbooks only.
 
-Each communication link has:
-- Stable ID, source asset, destination asset
-- Protocol label for display
-- Simulated health and event annotations
+Keep modules small and avoid putting business logic in `app.py`.
 
-Topology is configuration data, not discovered from a real network.
+### C. Data and detection flow
+1. User starts a named scenario with a reproducibility seed, or imports a permitted CSV.
+2. Ingestion validates schema, types, allowed values, size and row count.
+3. Normalized events receive provenance and a run ID.
+4. Rule and ML detectors evaluate events independently.
+5. Correlation groups related detections; risk uses severity, confidence (if calibrated), and fictional asset criticality.
+6. Incident service records evidence and changes digital-twin state.
+7. User investigates and may execute a clearly labelled simulated response.
+8. All actions are auditable and reversible within the simulation.
 
-### 4.3 Scenario simulator
-- Generates deterministic synthetic flow records using a configurable seed.
-- Associates records with fictional assets and topology links.
-- Supports normal and attack-like scenario profiles (DoS, Probe, R2L, U2R).
-- Emits events to the same normalized schema used by offline CSV ingestion.
-- Does not open sockets, craft packets, or transmit traffic.
+### D. Cybersecurity research and evaluation
+- Begin with transparent rules and synthetic test cases.
+- Add NSL-KDD only as a **legacy generic IDS benchmark**, not as railway telemetry.
+- Keep official benchmark results separate from generated railway-scenario results.
+- Split training/validation/test before preprocessing; fit encoders/scalers on training data only.
+- Exclude labels and leakage fields from features.
+- Report confusion matrix, per-class precision/recall/F1, macro-F1, detection rate and false-positive rate with explicit denominators.
+- Compare rule-only, ML-only and hybrid results; record model version, seed and configuration.
 
-### 4.4 Telemetry ingestion and normalization
-- Accept simulator records and validated CSV imports.
-- Validate required fields, data types, timestamps, and allowed protocol/category values.
-- Normalize names and missing values; reject malformed rows with actionable errors.
-- Attach provenance: simulator run ID or imported dataset identifier.
-- Preserve ground-truth labels separately from predicted labels to prevent leakage.
+## 5. Cloud deployment architecture
 
-### 4.5 Detection layer
-A common detector interface returns:
-- Predicted category
-- Alert/no-alert decision
-- Confidence or score (when meaningful)
-- Rule/model identifier and version
-- Explanation/evidence fields
+### Target
+A single Ubuntu VM on Oracle Cloud Infrastructure Always Free **if the account, region, capacity and current service terms qualify**. Always Free capacity and eligibility are not guaranteed. Do not assume all resources shown in the console are free; verify the cost label before provisioning.
 
-**Rule engine:** transparent threshold and sequence heuristics for synthetic scenarios.
+### Request path
+Internet → OCI network security rules → VM firewall → Nginx on TCP 80/443 → Docker-published loopback port → Streamlit on 8501.
 
-**ML adapter:** baseline Random Forest first; later compare Isolation Forest or other justified models. Training, validation, and test data must be separated. Fit preprocessing only on training data. Do not use target labels as input features.
+- Expose only SSH (restricted to the administrator's current IP where practical), HTTP and HTTPS.
+- Do not expose Streamlit port 8501 publicly.
+- Use SSH keys; disable password SSH login after confirming key access.
+- Run the container as a non-root user.
+- Keep secrets outside Git and out of Docker image layers.
+- Use a persistent volume for SQLite, with scheduled backups and restore testing.
+- Configure Nginx TLS, security headers, request limits and access/error logs.
+- Configure Docker restart policy and a health check.
+- Monitor disk, memory, CPU, service health, certificate expiry and backup age.
+- Add cloud budget/cost alerts where available; stop resources if billing is unclear.
 
-### 4.6 Risk and correlation
-Risk combines detector severity, confidence (where calibrated), asset criticality, and repeated related events. The score must be documented and bounded. It is a prioritization aid, not a probability of real-world harm.
+### Storage caveat
+A container's writable layer is not durable storage. Mount a persistent directory/volume for SQLite and back it up. If multi-user concurrent writes become a requirement, migrate to a managed relational database rather than stretching SQLite.
 
-Initial conceptual formula:
+## 6. DevSecOps controls
 
-`risk = min(100, severity_base × criticality_weight × confidence_factor)`
+| Area | Control | Evidence for portfolio |
+|---|---|---|
+| Source control | Feature branches, pull requests, reviewed commits | Commit history and PRs |
+| CI | Install, lint, test on push/PR | Green GitHub Actions run |
+| Dependencies | Pinned/reviewed dependencies; dependency update process | Requirements and CI logs |
+| Code quality | Ruff formatting/linting; pytest | CI output |
+| Container | Minimal Python base, non-root user, health check | Dockerfile and image |
+| Secrets | Environment variables / secret store; never commit secrets | .gitignore and documented setup |
+| Network | Least-open ingress; Nginx TLS; private app port | Sanitized network diagram |
+| Operations | systemd/Docker restart, logs, backup/restore | Runbook and demo |
+| Application | Input validation, upload limits, safe errors | Tests and threat model |
 
-Store the component values so an analyst can understand the final score.
+Do not claim a security scan, uptime target, or backup is operational until it has actually been run and evidenced.
 
-### 4.7 Incident service and persistence
-SQLite tables planned:
-- `simulation_runs`: seed, scenario configuration, start/end time
-- `assets`: topology metadata and simulated status
-- `events`: normalized telemetry and provenance
-- `detections`: detector output, evidence, version
-- `incidents`: lifecycle state, owner, priority, timestamps
-- `response_actions`: simulated action, actor, result, audit timestamp
-- `experiments`: dataset, split, model configuration, metrics
+## 7. Threat model (prototype)
 
-Use parameterized SQL and schema migrations. Do not store credentials or sensitive real network data.
+Assets: synthetic event records, model artifacts, incident database, deployment secrets, cloud VM and GitHub repository.
 
-### 4.8 Simulated response
-Response playbooks can:
-- Mark a fictional asset as `isolated` in twin state.
-- Add a simulated block rule to the scenario's policy state.
-- Create an escalation task or incident note.
-- Restore the simulated asset during reset.
+Threats and mitigations:
+- Malicious CSV / parser abuse → strict schema, size and row limits; never execute uploaded content.
+- Secrets committed to Git → environment-based secrets, secret scanning, rotate any exposed credentials.
+- Unauthorized app access → add authentication before exposing sensitive or write-enabled features publicly.
+- Data loss → persistent volume, scheduled backups, restore drills.
+- Excessive network exposure → default-deny ingress; only required ports.
+- Dependency compromise → reviewed and updated dependencies; CI checks.
+- Misleading ML output → explainability, benchmark caveats, held-out evaluation, confidence calibration.
+- Unsafe response automation → simulated-only adapter; no shell, firewall, packet or OT actions.
 
-Every action must be previewable, logged, reversible within the simulation, and visibly labelled **SIMULATED**. No shell commands, host firewall changes, or real network actions.
+## 8. Non-goals
 
-### 4.9 Evaluation
-For each dataset/split report:
-- Confusion matrix
-- Per-class precision, recall, and F1
-- Macro and weighted averages
-- Detection rate / recall with a clearly defined denominator
-- False positive rate with a clearly defined denominator
-- Training and inference time where measured
+- No real railway network connectivity or operational control.
+- No production-grade railway safety certification.
+- No active attack traffic generation or scanning.
+- No claim that NSL-KDD validates railway-specific performance.
+- No microservices/Kubernetes until measured scale or learning objectives justify them.
 
-NSL-KDD is a legacy generic IDS benchmark, not railway telemetry. Publish its results separately from generated railway scenario tests. Avoid claiming real railway detection accuracy.
+## 9. Architecture acceptance criteria
 
-## 5. Data flow
-
-1. User selects a synthetic scenario or uploads an authorized CSV.
-2. Ingestion validates and normalizes records.
-3. Simulator run metadata and event provenance are attached.
-4. Rule and (when trained) ML detectors score records independently.
-5. Correlation groups related detections and calculates asset-aware risk.
-6. Incident service persists evidence and updates the twin's simulated state.
-7. Web UI refreshes topology, incident queue, and asset detail views.
-8. User may trigger a simulated response playbook; the action is audited and reversible.
-
-## 6. Technology and deployment
-
-Initial implementation: Python modular monolith, Streamlit UI, Pandas/NumPy, scikit-learn, Plotly, SQLite, and Pytest. Keep domain logic independent from Streamlit so a future API/UI migration remains possible.
-
-Deployment target for the prototype: a low-cost or free web host with ephemeral-storage limitations understood. If persistent SQLite storage is unavailable, use a managed database or clearly state that demo state resets on restart. Do not put secrets in source control.
-
-## 7. Security and safety controls
-
-- No live railway network integration.
-- No active scanning, exploitation, packet injection, or traffic generation on real networks.
-- Uploaded CSV size/type/row limits and strict schema validation.
-- No execution of uploaded content.
-- No secrets or personal data in demo datasets.
-- Simulated response only; no host/network side effects.
-- Clear banners distinguishing synthetic, imported, predicted, and ground-truth data.
-- Audit all scenario and response actions.
-
-## 8. Key architecture decisions
-
-- **Modular monolith before microservices:** simplest reliable delivery path for a student/portfolio prototype.
-- **Streamlit for first web release:** rapid interactive visualization and Python integration.
-- **Plotly for topology:** interactive graph-like layout without introducing a separate frontend stack in the first milestone.
-- **SQLite for local prototype:** simple reproducible persistence; replace if deployment needs durable multi-user storage.
-- **Synthetic railway scenarios plus separate NSL-KDD evaluation:** avoid presenting generic benchmark performance as railway-specific validation.
+- Domain logic can be tested without launching Streamlit.
+- Same scenario name and seed produce the same event sequence.
+- Every detection links to evidence, detector identity and asset.
+- Simulated response is reversible and has no host/network side effects.
+- CI runs tests on every push and pull request.
+- Cloud deployment exposes only HTTPS and required administrative access.
+- State survives container restart when a persistent volume is mounted.
+- Documentation distinguishes implemented features from planned features.
