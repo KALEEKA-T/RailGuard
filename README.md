@@ -19,7 +19,9 @@ The primary experience is an interactive **Railway Digital Twin** rather than a 
 
 ## Current interactive simulator
 
-The web app includes fictional railway topology, selectable synthetic scenario profiles, reproducible seeds, step-by-step playback, run-all and reset controls, per-asset risk/status updates, and an event timeline. State is held in the Streamlit session and is reset when the session is reset.\n\n## Placement focus
+The web app includes fictional railway topology, selectable synthetic scenario profiles, reproducible seeds, step-by-step playback, run-all and reset controls, per-asset risk/status updates, and an event timeline. State is held in the Streamlit session and is reset when the session is reset.
+
+## Placement focus
 
 RailGuard is being developed to demonstrate **Cybersecurity + Cloud + DevOps** skills through a single end-to-end project. See [Placement Portfolio Plan](docs/placement-portfolio.md), [System Architecture](docs/architecture.md), and [Implementation Roadmap](docs/roadmap.md). The target cloud deployment is an Ubuntu VM on OCI Always Free only if current account/region eligibility and capacity allow; no cloud deployment is claimed complete yet.
 
@@ -109,16 +111,21 @@ These are educational heuristics, not proof of compromise or validated railway a
 RailGuard/
 ├── app.py
 ├── railguard/
-│   ├── __init__.py
-│   ├── detector.py
-│   └── simulator.py
+│   └── twin.py
 ├── docs/
 │   ├── architecture.md
-│   └── roadmap.md
+│   ├── roadmap.md
+│   └── placement-portfolio.md
 ├── tests/
-│   └── test_detector.py
-├── data/                 # local datasets; not committed
-├── Dockerfile\n├── .github/workflows/ci.yml\n├── requirements.txt
+│   └── test_twin.py
+├── deploy/
+│   └── oracle-cloud/
+│       ├── README.md
+│       └── nginx-railguard.conf
+├── .github/workflows/ci.yml
+├── Dockerfile
+├── .dockerignore
+├── requirements.txt
 └── .gitignore
 ```
 
